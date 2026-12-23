@@ -54,7 +54,7 @@ def main():
     X, y = df[CAT + NUM], df["price"]
     Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.2, random_state=0)
 
-    pre = ColumnTransformer([("cat", OneHotEncoder(handle_unknown="ignore"), CAT)],
+    pre = ColumnTransformer([("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), CAT)],
                             remainder="passthrough")
     params = dict(max_iter=300, learning_rate=0.08)
     model = Pipeline([("pre", pre), ("gbr", HistGradientBoostingRegressor(**params))])
