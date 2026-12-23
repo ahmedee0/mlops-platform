@@ -1,0 +1,16 @@
+name: mlops-platform
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pandas
+  - numpy
+  - scikit-learn
+  - joblib
+  - jupyterlab
+  - matplotlib
+  - fastapi
+  - uvicorn
+  - pip
+  - pip:
+      - mlflow
