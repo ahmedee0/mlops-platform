@@ -18,8 +18,8 @@ pipeline {
       steps {
         script {
           // exit 0 = promoted, 2 = rejected by gate (build goes UNSTABLE, not FAILED)
-          def rc = sh(returnStatus: true, script: ".venv/bin/python models/${params.MODEL}/train.py")
-          if (rc == 2) { unstable('Challenger did not beat the champion - not deployed') }
+          def dataArg = params.MODEL == 'price_predictor' ? '--data /var/jenkins_home/cars.csv' : ''
+          def rc = sh(returnStatus: true, script: ".venv/bin/python models/${params.MODEL}/train.py ${dataArg}")          if (rc == 2) { unstable('Challenger did not beat the champion - not deployed') }
           else if (rc != 0) { error("Training failed (exit ${rc})") }
         }
       }

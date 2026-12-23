@@ -30,7 +30,7 @@ class CarIn(BaseModel):
     mileage_km: float = Field(ge=0)
     fuel: str = Field(examples=["diesel"])
     gearbox: str = Field(examples=["manual"])
-    horsepower: int = Field(gt=0)
+    fiscal_power: int = Field(gt=0)
 
 
 class BuildIn(BaseModel):
