@@ -26,6 +26,7 @@ def load(name: str, force: bool = False):
 
 class CarIn(BaseModel):
     brand: str = Field(examples=["peugeot"])
+    model: str = Field(examples=["208"])
     year: int = Field(ge=1990, le=2027)
     mileage_km: float = Field(ge=0)
     fuel: str = Field(examples=["diesel"])
