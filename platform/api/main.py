@@ -1,6 +1,8 @@
 """Model gateway: one API in front of every model in ARTIFACTS_DIR."""
 import json
 import os
+import urllib.request
+from difflib import get_close_matches
 from pathlib import Path
 
 import joblib
@@ -55,8 +57,7 @@ def health():
 
 @app.post("/predict/price")
 def predict_price(car: CarIn):
-    df = pd.DataFrame([car.model_dump()])
-    return {"predicted_price_tnd": round(float(load("price_predictor").predict(df)[0]), -2)}
+    return price_of(car)
 
 
 @app.post("/predict/build-failure")
@@ -90,3 +91,78 @@ def save_build(b: BuildResult):
                    "VALUES (%s, %s, %s, %s)",
                    (b.model, b.build_number, b.result, b.duration_ms))
     return {"saved": True}
+
+
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://ollama:11434")
+LLM_MODEL = os.environ.get("LLM_MODEL", "qwen2.5:3b")
+ALIASES = {"vw": "volkswagen", "mercedes": "mercedes-benz", "citroën": "citroen",
+           "manuelle": "manual", "automatique": "automatic", "auto": "automatic",
+           "gasoil": "diesel", "mazout": "diesel"}
+
+
+def known_values() -> dict:
+    """Categories the deployed model was trained on."""
+    model = load("price_predictor")
+    pipe = getattr(model, "regressor_", model)
+    _, encoder, columns = pipe.named_steps["pre"].transformers_[0]
+    return {c: [str(v) for v in values] for c, values in zip(columns, encoder.categories_)}
+
+
+def price_of(car: CarIn) -> dict:
+    data, corrected, known = car.model_dump(), {}, known_values()
+    for field, values in known.items():
+        given = data[field].strip().lower()
+        value = given if given in values else ALIASES.get(given, given)
+        if value not in values:
+            # "207" is not a typo of "208": never fuzzy-match model names with digits
+            if not (field == "model" and any(ch.isdigit() for ch in value)):
+                close = get_close_matches(value, values, n=1, cutoff=0.75)
+                value = close[0] if close else value
+        if value not in values and field != "model":
+            raise HTTPException(422, f"unknown {field} '{data[field]}'")
+        if value != given:
+            corrected[field] = {"from": data[field], "to": value}
+        data[field] = value
+    price = load("price_predictor").predict(pd.DataFrame([data]))[0]
+    result = {"predicted_price_tnd": round(float(price), -2), "corrected": corrected}
+    if "model" in known and data["model"] not in known["model"]:
+        result["warning"] = f"car model '{data['model']}' is unknown, estimate is less precise"
+    return result
+
+
+class TextIn(BaseModel):
+    text: str = Field(max_length=500, examples=["peugot 208 diesel 2018, boite manuelle, 90 mille km, 6 chevaux"])
+
+
+def extract(text: str) -> dict:
+    kinds = {"brand": "string", "model": "string", "year": "integer", "mileage_km": "number",
+             "fuel": "string", "gearbox": "string", "fiscal_power": "integer"}
+    schema = {"type": "object", "required": list(kinds),
+              "properties": {k: {"type": [t, "null"]} for k, t in kinds.items()}}
+    prompt = ("Extract the used car described by the user (French, English or Tunisian Arabic). "
+              "Fix spelling mistakes. Use null for anything not stated; never guess. "
+              "fuel: essence, diesel, hybride essence, hybride diesel or electrique. "
+              "gearbox: manual or automatic. '90 mille km' means mileage_km 90000. "
+              "'chevaux' or 'CV' is fiscal_power.")
+    body = {"model": LLM_MODEL, "stream": False, "format": schema, "options": {"temperature": 0},
+            "messages": [{"role": "system", "content": prompt}, {"role": "user", "content": text}]}
+    request = urllib.request.Request(f"{OLLAMA_URL}/api/chat", json.dumps(body).encode(),
+                                     {"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=120) as response:
+            return json.loads(json.load(response)["message"]["content"])
+    except (OSError, ValueError, KeyError) as exc:
+        raise HTTPException(503, f"LLM unavailable: {exc}")
+
+
+@app.post("/predict/price/text")
+def predict_price_text(body: TextIn):
+    fields = {k: v for k, v in extract(body.text).items() if v not in (None, "")}
+    missing = [k for k in CarIn.model_fields if k not in fields]
+    if missing:
+        raise HTTPException(422, f"please also give: {', '.join(missing)}")
+    try:
+        car = CarIn(**fields)
+    except ValueError as exc:
+        raise HTTPException(422, f"invalid value understood from the text: {exc}")
+    return {"understood": car.model_dump(), **price_of(car)}

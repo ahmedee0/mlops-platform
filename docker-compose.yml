@@ -39,6 +39,10 @@ services:
       DATABASE_URL: postgresql://mlops:mlops@postgres:5432/mlops
     depends_on: [postgres]
 
+  ollama:
+    image: ollama/ollama
+    volumes: [ollama_data:/root/.ollama]
+
   grafana:
     image: grafana/grafana:latest
     volumes:
@@ -48,6 +52,7 @@ services:
     depends_on: [postgres]
 
 volumes:
+  ollama_data:
   pgdata:
   mlflow:
   jenkins_home:
