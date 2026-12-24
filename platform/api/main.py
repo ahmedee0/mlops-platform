@@ -128,6 +128,9 @@ def price_of(car: CarIn) -> dict:
     if "model" in known and data["model"] not in known["model"]:
         result["warning"] = f"car model '{data['model']}' is unknown, estimate is less precise"
     result.update(similar_cars(data))
+    bounds = result.get("similar_price_range_tnd")
+    if bounds and not bounds[0] * 0.85 <= result["predicted_price_tnd"] <= bounds[1] * 1.15:
+        result["warning"] = "estimate is far from similar listings, treat it with caution"
     return result
 
 
