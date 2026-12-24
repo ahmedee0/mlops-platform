@@ -1,13 +1,27 @@
 # MLOps Platform
 
-Jenkins trains models, a champion/challenger gate decides whether to deploy them, and one FastAPI gateway serves them. MLflow tracks experiments and Grafana shows the dashboards.
+Jenkins trains models, a champion/challenger gate decides whether to deploy them, and one FastAPI gateway serves them. MLflow tracks experiments and Grafana is available for PostgreSQL-backed dashboards.
 
 | Model | Status | Folder |
 |---|---|---|
-| Used-car price predictor (TND) | working (synthetic data) | `models/price_predictor` |
+| Used-car price predictor (TND) | working (real tayara.tn data) | `models/price_predictor` |
 | Build failure predictor | working (synthetic data) | `models/build_failure` |
 | Log anomaly detector | planned | `models/log_anomaly` |
 | Image classifier | planned | `models/image_classifier` |
+
+## Price model data
+
+The price model is trained on used-car listings from [CarFair-TN](https://github.com/abdelhedy/CarFair-TN) (tayara.tn), shared for educational purposes only. The CSV files are not included in this repository.
+
+Download [`tayara_cars_cleaned.csv`](https://raw.githubusercontent.com/abdelhedy/CarFair-TN/main/data/processed/tayara_cars_cleaned.csv) into `data/`, then create the training file:
+
+```bash
+python prepare_cars.py   # writes data/cars.csv
+```
+
+It keeps used cars only and drops rows with missing values. The model predicts the log of the price.
+
+Current result: mean absolute error (MAE) of about **9,200 TND** on the test split.
 
 ## 1. Develop locally with Anaconda
 
@@ -17,12 +31,15 @@ conda activate mlops-platform
 
 export ARTIFACTS_DIR=./artifacts          # Windows PowerShell: $env:ARTIFACTS_DIR="./artifacts"
 python models/price_predictor/train.py                      # synthetic demo data
-python models/price_predictor/train.py --data data/cars.csv # your real data
+python models/price_predictor/train.py --data data/cars.csv # real data
 ```
 
 Training exit codes: `0` = promoted, `2` = rejected by the gate (the model did not beat the current one). Use `--force` to skip the gate.
 
-Real car data needs these columns: `brand, year, mileage_km, fuel, gearbox, horsepower, price`.
+Real car data needs these columns:
+`brand, model, year, mileage_km, fuel, gearbox, fiscal_power, price`.
+
+`fiscal_power` is the Tunisian fiscal horsepower; it is not named `horsepower`.
 
 ## 2. Run the platform with Docker
 
@@ -34,22 +51,27 @@ docker compose up --build
 
 | Service | URL |
 |---|---|
-| Jenkins | http://localhost:8080 |
+| Jenkins | http://localhost:8081 |
 | MLflow | http://localhost:5000 |
 | Grafana | http://localhost:3000 |
 | Model API (docs) | http://localhost:8000/docs |
 
-In Jenkins, create a pipeline job from the `Jenkinsfile`, then "Build with Parameters" and pick a model.
+In Jenkins, create a pipeline job from the `Jenkinsfile`, then "Build with Parameters"
+and pick a model. Before training the price model, copy the data into the Jenkins container:
+
+```bash
+docker compose cp data/cars.csv jenkins:/var/jenkins_home/cars.csv
+```
 
 ## 3. Try the API
 
 ```bash
 curl -X POST localhost:8000/predict/price -H 'Content-Type: application/json' \
-  -d '{"brand":"peugeot","year":2018,"mileage_km":90000,"fuel":"diesel","gearbox":"manual","horsepower":110}'
+  -d '{"brand":"peugeot","model":"208","year":2018,"mileage_km":90000,"fuel":"diesel","gearbox":"manual","fiscal_power":6}'
 ```
 
 ## Roadmap
-- [ ] Replace synthetic data with a real Tunisian used-car dataset
+- [x] Replace synthetic car data with a real Tunisian used-car dataset
 - [ ] Collector endpoint so Jenkins build results reach Postgres and Grafana (see TODO in `Jenkinsfile`)
 - [ ] Log anomaly detector (autoencoder or LSTM on LogHub data)
 - [ ] Image classifier (transfer learning, train on Colab)
