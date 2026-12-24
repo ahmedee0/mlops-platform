@@ -57,7 +57,7 @@ def main():
 
     pre = ColumnTransformer([("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), CAT)],
                             remainder="passthrough")
-    params = dict(max_iter=300, learning_rate=0.08)
+    params = dict(max_iter=300, learning_rate=0.08, loss="absolute_error")
     model = Pipeline([("pre", pre), ("gbr", HistGradientBoostingRegressor(**params))])
     model = TransformedTargetRegressor(regressor=model, func=np.log, inverse_func=np.exp)
     model.fit(Xtr, ytr)
