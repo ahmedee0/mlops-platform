@@ -21,6 +21,7 @@ from sklearn.metrics import mean_absolute_error, r2_score  # noqa: E402
 from sklearn.model_selection import train_test_split  # noqa: E402
 from sklearn.pipeline import Pipeline  # noqa: E402
 from sklearn.preprocessing import OneHotEncoder  # noqa: E402
+from sklearn.compose import TransformedTargetRegressor  # noqa: E402
 
 CAT = ["brand", "model", "fuel", "gearbox"]
 NUM = ["year", "mileage_km", "fiscal_power"]
@@ -58,6 +59,7 @@ def main():
                             remainder="passthrough")
     params = dict(max_iter=300, learning_rate=0.08)
     model = Pipeline([("pre", pre), ("gbr", HistGradientBoostingRegressor(**params))])
+    model = TransformedTargetRegressor(regressor=model, func=np.log, inverse_func=np.exp)
     model.fit(Xtr, ytr)
 
     pred = model.predict(Xte)
