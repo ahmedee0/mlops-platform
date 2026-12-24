@@ -1,4 +1,4 @@
-# MLOps Platform
+﻿# MLOps Platform
 
 Jenkins trains models, a champion/challenger gate decides whether to deploy them, and one FastAPI gateway serves them. MLflow tracks experiments and Grafana is available for PostgreSQL-backed dashboards.
 
@@ -72,7 +72,7 @@ curl -X POST localhost:8000/predict/price -H 'Content-Type: application/json' \
 
 ## Roadmap
 - [x] Replace synthetic car data with a real Tunisian used-car dataset
-- [ ] Collector endpoint so Jenkins build results reach Postgres and Grafana (see TODO in `Jenkinsfile`)
+- [x] Jenkins build results reach Postgres and Grafana (dashboard "MLOps builds")
 - [ ] Log anomaly detector (autoencoder or LSTM on LogHub data)
 - [ ] Image classifier (transfer learning, train on Colab)
 - [ ] Drift detection, SHAP explanations, Trivy and Bandit security gates
