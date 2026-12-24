@@ -127,6 +127,7 @@ def price_of(car: CarIn) -> dict:
     result = {"predicted_price_tnd": round(float(price), -2), "corrected": corrected}
     if "model" in known and data["model"] not in known["model"]:
         result["warning"] = f"car model '{data['model']}' is unknown, estimate is less precise"
+    result.update(similar_cars(data))
     return result
 
 
@@ -166,3 +167,22 @@ def predict_price_text(body: TextIn):
     except ValueError as exc:
         raise HTTPException(422, f"invalid value understood from the text: {exc}")
     return {"understood": car.model_dump(), **price_of(car)}
+
+
+def similar_cars(car: dict) -> dict:
+    """Training listings close to this car: a measure of how much to trust the price."""
+    path = ARTIFACTS_DIR / "price_predictor" / "listings.csv"
+    if not path.exists():
+        return {}
+    df = pd.read_csv(path, dtype={"model": str})
+    same = df[(df["brand"] == car["brand"]) & (df["model"] == car["model"])
+              & (df["fuel"] == car["fuel"]) & (df["gearbox"] == car["gearbox"])
+              & ((df["year"] - car["year"]).abs() <= 2)
+              & ((df["fiscal_power"] - car["fiscal_power"]).abs() <= 1)]
+    info = {"similar_listings": len(same)}
+    if len(same) < 3:
+        info["warning"] = "very few similar cars in the training data, estimate is unreliable"
+    else:
+        low, high = same["price"].quantile([0.25, 0.75])
+        info["similar_price_range_tnd"] = [round(float(low), -2), round(float(high), -2)]
+    return info

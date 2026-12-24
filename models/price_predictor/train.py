@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common.gate import exit_code, log_to_mlflow, promote_if_better  # noqa: E402
+from common.gate import ARTIFACTS_DIR, exit_code, log_to_mlflow, promote_if_better  # noqa: E402
 
 from sklearn.compose import ColumnTransformer  # noqa: E402
 from sklearn.ensemble import HistGradientBoostingRegressor  # noqa: E402
@@ -67,8 +67,11 @@ def main():
                "n_train": int(len(Xtr))}
     print(metrics)
     log_to_mlflow("price_predictor", params, metrics)
-    return exit_code(promote_if_better("price_predictor", model, metrics, "mae",
-                                       lower_is_better=True, force=args.force))
+    promoted = promote_if_better("price_predictor", model, metrics, "mae",
+                                       lower_is_better=True, force=args.force)
+    if promoted:  # the listings always match the deployed model
+        df[CAT + NUM + ["price"]].to_csv(ARTIFACTS_DIR / "price_predictor" / "listings.csv", index=False)
+    return exit_code(promoted)
 
 
 if __name__ == "__main__":
