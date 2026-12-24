@@ -14,7 +14,10 @@ pipeline {
         sh 'python3 -m venv .venv && .venv/bin/pip install -q -r models/requirements.txt'
       }
     }
-        stage('Train + gate') {
+        stage('Test') {
+      steps { sh '.venv/bin/pip install -q -r requirements-test.txt && .venv/bin/python -m pytest -q tests' }
+    }
+    stage('Train + gate') {
       steps {
         script {
           // exit 0 = promoted, 2 = rejected by gate (build goes UNSTABLE, not FAILED)

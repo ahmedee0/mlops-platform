@@ -1,0 +1,4 @@
+-r models/requirements.txt
+-r platform/api/requirements.txt
+pytest
+httpx
