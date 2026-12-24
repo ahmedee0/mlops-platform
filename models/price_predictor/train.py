@@ -23,8 +23,8 @@ from sklearn.pipeline import Pipeline  # noqa: E402
 from sklearn.preprocessing import OneHotEncoder  # noqa: E402
 from sklearn.compose import TransformedTargetRegressor  # noqa: E402
 
-CAT = ["brand", "model", "fuel", "gearbox"]
-NUM = ["year", "mileage_km", "fiscal_power"]
+CAT = ["brand", "model", "fuel", "gearbox", "body_type"]
+NUM = ["year", "mileage_km", "fiscal_power", "engine_size"]
 BRAND_BASE = {"peugeot": 38000, "renault": 34000, "volkswagen": 52000, "kia": 45000,
               "toyota": 55000, "bmw": 90000, "mercedes": 95000, "citroen": 35000}
 
@@ -42,7 +42,7 @@ def synthetic(n=4000, seed=42):
              * np.where(gearbox == "automatic", 1.1, 1.0)
              * np.where(fuel == "hybrid", 1.15, 1.0) * rng.normal(1, 0.06, n))
     return pd.DataFrame(dict(brand=brand, model="unknown", year=year, mileage_km=mileage.round(),
-                             fuel=fuel, gearbox=gearbox, fiscal_power=hp, price=price.round(-2)))
+                             fuel=fuel, gearbox=gearbox, fiscal_power=hp, price=price.round(-2), engine_size=1.4, body_type="unknown"))
 
 
 def main():

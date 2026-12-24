@@ -34,6 +34,8 @@ class CarIn(BaseModel):
     fuel: str = Field(examples=["diesel"])
     gearbox: str = Field(examples=["manual"])
     fiscal_power: int = Field(gt=0)
+    engine_size: float | None = Field(None, gt=0, examples=[1.2])
+    body_type: str = "unknown"
 
 
 class BuildIn(BaseModel):
@@ -118,12 +120,12 @@ def price_of(car: CarIn) -> dict:
             if not (field == "model" and any(ch.isdigit() for ch in value)):
                 close = get_close_matches(value, values, n=1, cutoff=0.75)
                 value = close[0] if close else value
-        if value not in values and field != "model":
+        if value not in values and field not in ("model", "body_type"):
             raise HTTPException(422, f"unknown {field} '{data[field]}'")
         if value != given:
             corrected[field] = {"from": data[field], "to": value}
         data[field] = value
-    price = load("price_predictor").predict(pd.DataFrame([data]))[0]
+    price = load("price_predictor").predict(pd.DataFrame([data]).astype({"engine_size": float}))[0]
     result = {"predicted_price_tnd": round(float(price), -2), "corrected": corrected}
     if "model" in known and data["model"] not in known["model"]:
         result["warning"] = f"car model '{data['model']}' is unknown, estimate is less precise"
@@ -140,7 +142,8 @@ class TextIn(BaseModel):
 
 def extract(text: str) -> dict:
     kinds = {"brand": "string", "model": "string", "year": "integer", "mileage_km": "number",
-             "fuel": "string", "gearbox": "string", "fiscal_power": "integer"}
+             "fuel": "string", "gearbox": "string", "fiscal_power": "integer",
+             "engine_size": "number", "body_type": "string"}
     schema = {"type": "object", "required": list(kinds),
               "properties": {k: {"type": [t, "null"]} for k, t in kinds.items()}}
     prompt = ("Extract the used car described by the user (French, English or Tunisian Arabic). "
@@ -162,7 +165,7 @@ def extract(text: str) -> dict:
 @app.post("/predict/price/text")
 def predict_price_text(body: TextIn):
     fields = {k: v for k, v in extract(body.text).items() if v not in (None, "")}
-    missing = [k for k in CarIn.model_fields if k not in fields]
+    missing = [k for k in CarIn.model_fields if k not in fields and CarIn.model_fields[k].is_required()]
     if missing:
         raise HTTPException(422, f"please also give: {', '.join(missing)}")
     try:
