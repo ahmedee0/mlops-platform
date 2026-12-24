@@ -3,3 +3,4 @@ uvicorn[standard]==0.32.*
 pandas
 scikit-learn
 joblib
+psycopg[binary]

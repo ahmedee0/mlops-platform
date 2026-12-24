@@ -31,7 +31,9 @@ pipeline {
     }
   }
   post {
-    always { echo "Result: ${currentBuild.currentResult}" }
-    // TODO phase 3: POST build result to the collector API for the Grafana dashboard
+    always {
+      echo "Result: ${currentBuild.currentResult}"
+      sh """curl -sf -X POST http://api:8000/builds -H 'Content-Type: application/json' -d '{"model":"${params.MODEL}","build_number":${env.BUILD_NUMBER},"result":"${currentBuild.currentResult}","duration_ms":${currentBuild.duration}}' || echo 'Could not save build result'"""
+    }
   }
 }

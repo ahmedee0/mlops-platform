@@ -70,3 +70,23 @@ def predict_build(b: BuildIn):
 def reload(name: str):
     load(name, force=True)
     return {"reloaded": name}
+
+
+class BuildResult(BaseModel):
+    model: str
+    build_number: int
+    result: str
+    duration_ms: int
+
+
+@app.post("/builds")
+def save_build(b: BuildResult):
+    import psycopg
+
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        db.execute("CREATE TABLE IF NOT EXISTS builds (time timestamptz DEFAULT now(), "
+                   "model text, build_number int, result text, duration_ms int)")
+        db.execute("INSERT INTO builds (model, build_number, result, duration_ms) "
+                   "VALUES (%s, %s, %s, %s)",
+                   (b.model, b.build_number, b.result, b.duration_ms))
+    return {"saved": True}

@@ -35,6 +35,9 @@ services:
       dockerfile: platform/api/Dockerfile
     volumes: [artifacts:/artifacts]
     ports: ["8000:8000"]
+    environment:
+      DATABASE_URL: postgresql://mlops:mlops@postgres:5432/mlops
+    depends_on: [postgres]
 
   grafana:
     image: grafana/grafana:latest
