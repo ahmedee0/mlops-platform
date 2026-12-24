@@ -76,3 +76,7 @@ curl -X POST localhost:8000/predict/price -H 'Content-Type: application/json' \
 - [ ] Log anomaly detector (autoencoder or LSTM on LogHub data)
 - [ ] Image classifier (transfer learning, train on Colab)
 - [ ] Drift detection, SHAP explanations, Trivy and Bandit security gates
+
+## Dashboard
+
+![MLOps builds](docs/dashboard.png)
