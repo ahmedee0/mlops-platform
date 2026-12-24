@@ -11,18 +11,20 @@ Jenkins trains models, a champion/challenger gate decides whether to deploy them
 
 ## Price model data
 
-The price model is trained on used-car listings from [CarFair-TN](https://github.com/abdelhedy/CarFair-TN) (tayara.tn), shared for educational purposes only. The CSV files are not included in this repository.
+The price model is trained on used-car listings from two sources, used for educational purposes. The CSV files are not included in this repository.
 
-Download [`tayara_cars_cleaned.csv`](https://raw.githubusercontent.com/abdelhedy/CarFair-TN/main/data/processed/tayara_cars_cleaned.csv) into `data/`, then create the training file:
+- [CarFair-TN](https://github.com/abdelhedy/CarFair-TN) (tayara.tn): download [`tayara_cars_cleaned.csv`](https://raw.githubusercontent.com/abdelhedy/CarFair-TN/main/data/processed/tayara_cars_cleaned.csv)
+- [automobile-tn-scrapper](https://github.com/alabenkhlifa/automobile-tn-scrapper): download `9annas_tn_used_cars.csv`
+
+Put both files in `data/`, then create the training file:
 
 ```bash
-python prepare_cars.py   # writes data/cars.csv
+python build_data.py   # writes data/cars.csv
 ```
 
-It keeps used cars only and drops rows with missing values. The model predicts the log of the price.
+It keeps used cars only, merges the two sources and removes obvious price errors. The model uses engine size and body type when known, and predicts the log of the price.
 
-Current result: mean absolute error (MAE) of about **9,200 TND** on the test split.
-
+Current result: mean absolute error (MAE) of about **8,100 TND** in cross-validation.
 ## 1. Develop locally with Anaconda
 
 ```bash
